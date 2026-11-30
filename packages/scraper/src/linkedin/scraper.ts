@@ -9,9 +9,9 @@ import {
   CompanyShort,
   GetCompanyPostsParams,
   GetLinkedinAdParams,
-  GetLinkedinCompanyInsights,
   GetLinkedinCompanyParams,
   GetLinkedinCompanyPeopleStats,
+  GetLinkedinEventParams,
   GetLinkedinJobParams,
   GetLinkedinPostCommentParams,
   GetLinkedinPostCommentReactionsParams,
@@ -19,6 +19,7 @@ import {
   GetLinkedinPostCommentsParams,
   GetLinkedinPostParams,
   GetLinkedinPostReactionsParams,
+  GetLinkedinProfileByEmailParams,
   GetLinkedinProfileCommentsParams,
   GetLinkedInProfileParams,
   GetLinkedinProfileReactionsParams,
@@ -28,6 +29,9 @@ import {
   JobShort,
   LinkedInAd,
   LinkedinAdShort,
+  LinkedinEvent,
+  LinkedinEventShort,
+  LinkedinTypeaheadSuggestion,
   PostComment,
   PostReaction,
   PostShort,
@@ -48,8 +52,10 @@ import {
   ScrapeLinkedinServicesParams,
   SearchLinkedinAdsParams,
   SearchLinkedinCompaniesParams,
+  SearchLinkedinEventsParams,
   SearchLinkedinJobsParams,
   SearchLinkedinPostsParams,
+  SearchLinkedinTypeaheadParams,
   SearchLinkedInProfilesParams,
   SearchLinkedInSalesNavAccountParams,
   SearchLinkedInSalesNavLeadsParams,
@@ -77,6 +83,17 @@ export class LinkedinScraper {
     },
   ): Promise<ApiItemResponse<{ id: string }>> {
     return this.scraper.fetchApi({ path: 'linkedin/profile-id', params });
+  }
+
+  /**
+   * Finds the LinkedIn profile of the person behind a work email address by a live search, and
+   * returns it as the main profile (as `getProfile` with `main: true`). A best-effort match: its
+   * accuracy is not guaranteed.
+   */
+  async getProfileByEmail(
+    params: BaseFetchParams & GetLinkedinProfileByEmailParams,
+  ): Promise<ApiItemResponse<Profile>> {
+    return this.scraper.fetchApi({ path: 'linkedin/profile-by-email', params });
   }
 
   /** @internal */
@@ -269,7 +286,6 @@ export class LinkedinScraper {
           : { skipResult: true },
       scrapeDetails: false,
       entityName: 'post-reactions',
-      sessionId: crypto.randomUUID(),
       ...options,
       maxPageNumber: 100,
     }).scrapeStart();
@@ -284,7 +300,6 @@ export class LinkedinScraper {
           : { skipResult: true },
       scrapeDetails: false,
       entityName: 'post-comments',
-      sessionId: crypto.randomUUID(),
       ...options,
       maxPageNumber: 100,
     }).scrapeStart();
@@ -299,7 +314,6 @@ export class LinkedinScraper {
           : { skipResult: true },
       scrapeDetails: false,
       entityName: 'post-comment-reply',
-      sessionId: crypto.randomUUID(),
       ...options,
       maxPageNumber: 100,
     }).scrapeStart();
@@ -314,7 +328,6 @@ export class LinkedinScraper {
           : { skipResult: true },
       scrapeDetails: false,
       entityName: 'profile-comments',
-      sessionId: crypto.randomUUID(),
       ...options,
       maxPageNumber: 100,
     }).scrapeStart();
@@ -331,7 +344,6 @@ export class LinkedinScraper {
           : { skipResult: true },
       scrapeDetails: false,
       entityName: 'profile-reactions',
-      sessionId: crypto.randomUUID(),
       ...options,
       maxPageNumber: 100,
     }).scrapeStart();
@@ -387,6 +399,40 @@ export class LinkedinScraper {
     params: BaseFetchParams & { search: string; page?: number },
   ): Promise<ApiListResponse<{ name: string; url: string }>> {
     return this.scraper.fetchApi({ path: 'linkedin/group-search', params });
+  }
+
+  /**
+   * Searches LinkedIn events by keywords, 50 events a page (a page can hold a few more). A
+   * search can be paged only so far: `pagination.totalElements` may count more events than the
+   * pages reach, and a page past the last event comes back empty.
+   */
+  async searchEvents(
+    params: BaseFetchParams & SearchLinkedinEventsParams,
+  ): Promise<ApiListResponse<LinkedinEventShort>> {
+    return this.scraper.fetchApi({ path: 'linkedin/event-search', params });
+  }
+
+  /**
+   * Gets a LinkedIn event by its URL or ID: its description, exact start and end, place,
+   * organizer, speakers and the post that announces it. For an event that does not exist the
+   * response has status 404 and the error "Event not found".
+   */
+  async getEvent(
+    params: BaseFetchParams & GetLinkedinEventParams,
+  ): Promise<ApiItemResponse<LinkedinEvent>> {
+    return this.scraper.fetchApi({ path: 'linkedin/event', params });
+  }
+
+  /**
+   * Gets the suggestions LinkedIn's search bar gives for a text: companies, schools, members and
+   * suggested searches, usually up to 8, in LinkedIn's order, with names in lower case. With
+   * `type`, the suggestions of companies, schools or profiles only: 100 a page and up to 20 pages;
+   * a page with fewer than 100 suggestions is the last.
+   */
+  async searchTypeahead(
+    params: BaseFetchParams & SearchLinkedinTypeaheadParams,
+  ): Promise<ApiListResponse<LinkedinTypeaheadSuggestion>> {
+    return this.scraper.fetchApi({ path: 'linkedin/typeahead-search', params });
   }
 
   async searchServices(

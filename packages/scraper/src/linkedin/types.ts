@@ -26,6 +26,15 @@ export interface GetLinkedInProfileParams {
   main?: boolean;
 }
 
+export interface GetLinkedinProfileByEmailParams {
+  /** A work email address, e.g. `john.smith@acme.com`. */
+  email: string;
+  /** The person's first name, if known: replaces the first name read from the email address. */
+  firstName?: string;
+  /** The person's last name, if known: replaces the last name read from the email address. */
+  lastName?: string;
+}
+
 export interface SearchLinkedInProfilesParams {
   currentCompany?: string | string[];
   currentCompanyId?: string | string[];
@@ -529,6 +538,35 @@ export interface GetLinkedinProfileReactionsParams {
   paginationToken?: string | null;
 }
 
+export interface SearchLinkedinEventsParams {
+  /** Keywords to search events for. */
+  search: string;
+  /** Page number; a page holds 50 events. */
+  page?: number;
+}
+
+export interface GetLinkedinEventParams {
+  /**
+   * URL of the event, with its ID or its vanity name, e.g.
+   * `https://www.linkedin.com/events/7523060148135907328/`.
+   */
+  url?: string;
+  /** ID of the event, e.g. `7523060148135907328`. */
+  eventId?: string;
+}
+
+export interface SearchLinkedinTypeaheadParams {
+  /** The text typed into LinkedIn's search bar, up to 100 characters. */
+  search: string;
+  /**
+   * Suggestions of one type only, 100 a page. Without it, the search bar's own suggestions: up
+   * to 8 of every type, suggested searches included, in one page.
+   */
+  type?: 'company' | 'school' | 'profile';
+  /** Page number of one type's suggestions, from 1 to 20; only 1 without `type`. */
+  page?: number;
+}
+
 export type Profile = {
   id: string;
   publicIdentifier: string;
@@ -538,6 +576,11 @@ export type Profile = {
   pronoun: string | null;
   headline: string;
   about: string;
+  /**
+   * The About text in the profile's primary language and in English, when the member wrote both
+   * and they differ; `about` is the English one.
+   */
+  multiLocaleAbout?: Array<{ about: string; locale: string }>;
   linkedinUrl: string;
   photo: string;
   emails: string[];
@@ -547,7 +590,38 @@ export type Profile = {
   connectionsCount: number;
   followerCount: number;
   openToWork: boolean;
+  /**
+   * The profile's "Open to work" card, when it shows one to everyone. Its job titles, other
+   * locations and start date are only on LinkedIn's details page.
+   */
+  openToWorkCard?: {
+    /** "Everyone on LinkedIn". */
+    visibility: string | null;
+    /** The locations the card names (the first preferred one). */
+    locations: string[];
+    /** How many more preferred locations there are ("+2 more"). */
+    moreLocations: number;
+    /** "On-site", "Hybrid", "Remote". */
+    workplaceTypes: string[];
+    detailsUrl: string | null;
+    /** The card's text as shown. */
+    description: string | null;
+  } | null;
   hiring: boolean;
+  /** The profile's "Hiring" card: the role the member hires for. */
+  hiringCard?: {
+    jobTitle: string | null;
+    companyName: string | null;
+    location: string | null;
+    /** "On-site", "Hybrid", "Remote". */
+    workplaceType: string | null;
+    /** How long ago the job was posted, as the card says it: "903 days ago". */
+    postedAgo: string | null;
+    jobUrl: string | null;
+    jobId: string | null;
+    /** The card's text as shown. */
+    description: string | null;
+  } | null;
   location: {
     linkedinText: string;
     countryCode: string;
@@ -593,8 +667,28 @@ export type Profile = {
     title: string;
     link: string;
     degree: string;
+    /**
+     * The grade the member gave for this education ("Grade", "Note" in German), as written:
+     * "1,0 (898 / 900 Points)"; null when none is given.
+     */
+    grade?: string | null;
     startDate: { text: string; month?: string; year?: number } | null;
     endDate: { text: string; month?: string; year?: number } | null;
+    /** The school name the member wrote per language, when the languages differ. */
+    multiLocaleSchoolName?: Array<{ schoolName: string; locale: string }>;
+    /**
+     * The degree in every language the member wrote it in, on profiles with more than one
+     * language; absent for a single language. `degree` is the English one, else the primary's.
+     */
+    multiLocaleDegree?: Array<{ degree: string; locale: string }>;
+    /** The field of study in every language the member wrote it in, as `multiLocaleDegree`. */
+    multiLocaleFieldOfStudy?: Array<{ fieldOfStudy: string; locale: string }>;
+    /** The description in every language the member wrote it in, as `multiLocaleDegree`. */
+    multiLocaleDescription?: Array<{ description: string; locale: string }>;
+    /** The grade in every language the member wrote it in, as `multiLocaleDegree`. */
+    multiLocaleGrade?: Array<{ grade: string; locale: string }>;
+    /** The grade and the activities and societies in every language the member wrote either in. */
+    multiLocaleInsights?: Array<{ insights: string; locale: string }>;
   }>;
   certifications: Array<{
     title: string;
@@ -602,11 +696,34 @@ export type Profile = {
     issuedBy: string;
     issuedByLink: string;
   }>;
+  /**
+   * Apps the member connected to the profile (Duolingo, LinkedIn Recruiter, …), which LinkedIn
+   * shows with the licenses & certifications; they are not part of `certifications`.
+   */
+  connectedApps?: Array<{
+    name: string;
+    /** The app the data comes from: "LinkedIn". */
+    sourcedFrom: string;
+    /** The month shown next to the source: "Oct 2026". */
+    sourcedAt: string | null;
+    companyLinkedinUrl: string | null;
+  }>;
   receivedRecommendations: Array<{
     givenBy: string;
     givenAt: string;
     givenByLink: string;
     description: string;
+  }>;
+  /**
+   * Recommendations the member wrote for others: the first entries the profile shows, up to the
+   * first 20 when the profile has many received recommendations.
+   */
+  givenRecommendations?: Array<{
+    givenTo: string;
+    givenAt: string | null;
+    givenToLink: string;
+    givenToHeadline: string | null;
+    description: string | null;
   }>;
   skills: Array<{
     name: string;
@@ -1130,4 +1247,146 @@ export type LinkedinAdShort = {
     messageAuthor?: string;
   };
   creativeType: string;
+};
+
+export type LinkedinEventShort = {
+  id: string;
+  linkedinUrl: string | null;
+  name: string | null;
+  /**
+   * When the event starts, as LinkedIn displays it, e.g. "Wed, Oct 21, 6:00 PM CDT" or
+   * "Tomorrow, 9:00 AM UTC". The time zone shown is not necessarily the event's: `getEvent`
+   * returns the exact time.
+   */
+  date: string | null;
+  /** "Online", or the venue's name and address. */
+  location: string | null;
+  /** Name of the organizer, a company or a member. */
+  organizer: string | null;
+  /** The attendee count as LinkedIn displays it, e.g. "22 attendees". */
+  attendees: string | null;
+  /** The event's description. */
+  summary: string | null;
+  /** URL of the event's cover image. */
+  image: string | null;
+};
+
+/** A member an event names: its organizer or a speaker. */
+export type LinkedinEventProfile = {
+  /** The member's profile ID, e.g. "ACoAAA5TIz4B…"; `getProfile` takes it as `profileId`. */
+  id: string | null;
+  linkedinUrl: string | null;
+  firstName: string | null;
+  lastName: string | null;
+  headline: string | null;
+  /** URL of the member's photo. */
+  picture: string | null;
+};
+
+export type LinkedinEventTime = {
+  /** ISO 8601 date-time string. */
+  date: string;
+  /** Milliseconds since the epoch. */
+  timestamp: number;
+};
+
+export type LinkedinEvent = {
+  id: string;
+  linkedinUrl: string;
+  vanityName: string | null;
+  name: string | null;
+  description: string | null;
+  startsAt: LinkedinEventTime | null;
+  /** Null when the organizer set no end time. */
+  endsAt: LinkedinEventTime | null;
+  /** The event's time zone as LinkedIn names it, e.g. "AMERICA_CHICAGO" or "ETC_UTC". */
+  timeZone: string | null;
+  /**
+   * The event's time as LinkedIn displays it, e.g. "Oct 21, 2026, 6:00 PM - 8:00 PM CDT". The
+   * time zone shown is not necessarily the event's: `startsAt` and `endsAt` are exact.
+   */
+  displayTime: string | null;
+  status: 'FUTURE' | 'ONGOING' | 'PAST' | null;
+  cancelled: boolean;
+  privateEvent: boolean;
+  /** How the event is streamed on LinkedIn; null for an event held in person or elsewhere online. */
+  broadcastTool:
+    | 'LINKEDIN_LIVE_VIDEO'
+    | 'LINKEDIN_LIVE_AUDIO'
+    | 'LINKEDIN_INTERACTIVE_MEETING'
+    | null;
+  /** Link of an event held outside LinkedIn. */
+  externalUrl: string | null;
+  /** Where an in-person event takes place. */
+  address: {
+    line1: string | null;
+    line2: string | null;
+    line3: string | null;
+    line4: string | null;
+    city: string | null;
+    geographicArea: string | null;
+    postalCode: string | null;
+    /** Country code, e.g. "US". */
+    country: string | null;
+  } | null;
+  /** The venue as the organizer describes it. */
+  venueDetails: string | null;
+  /** The attendee count as LinkedIn displays it, e.g. "22 attendees". */
+  attendees: string | null;
+  organizer:
+    | {
+        type: 'company';
+        id: string | null;
+        linkedinUrl: string | null;
+        name: string | null;
+        /** URL of the company's logo. */
+        logo: string | null;
+      }
+    | ({ type: 'profile' } & LinkedinEventProfile)
+    | null;
+  speakers: LinkedinEventProfile[];
+  /** URL of the event's cover image. */
+  image: string | null;
+  /** The LinkedIn post that announces the event. */
+  post: {
+    urn: string | null;
+    linkedinUrl: string | null;
+    text: string | null;
+    likes: number | null;
+    comments: number | null;
+    shares: number | null;
+  } | null;
+};
+
+/** A suggestion of LinkedIn's search bar. */
+export type LinkedinTypeaheadSuggestion = {
+  /** `query` for a suggested search; for an entity `company`, `school` or `profile`. */
+  type: string;
+  /**
+   * The suggested search, or the entity's name: in lower case among the search bar's own
+   * suggestions, as written among those of one `type`.
+   */
+  title: string;
+  /**
+   * What LinkedIn shows under the title: "Company • IT Services and IT Consulting", "School • US",
+   * a member's headline, "in Jobs" for a suggested job search.
+   */
+  subtitle: string | null;
+  /**
+   * The entity's ID: the company ID of a company or school, the profile ID of a member. `getCompany`
+   * takes a company's as `companyId`, `getProfile` a member's as `profileId`.
+   */
+  id: string | null;
+  /**
+   * The entity's URN: "urn:li:company:…" for a company, "urn:li:organization:…" for a school,
+   * "urn:li:member:…" for a member.
+   */
+  urn: string | null;
+  /**
+   * The company or school page, or the member's profile: by profile ID when LinkedIn gives no
+   * public identifier, as always among the suggestions of one `type`.
+   */
+  linkedinUrl: string | null;
+  /** URL of the entity's logo or photo. */
+  image: string | null;
 };

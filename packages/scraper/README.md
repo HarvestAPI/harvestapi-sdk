@@ -183,6 +183,24 @@ For more detailed information on the available methods and their parameters, che
 
 `Promise`\<[`ApiItemResponse`](#apiitemresponsetitem)\<\{ `id`: `string`; \}\>\>
 
+##### getProfileByEmail()
+
+> **getProfileByEmail**(`params`): `Promise`\<[`ApiItemResponse`](#apiitemresponsetitem)\<[`Profile`](#profile-4)\>\>
+
+Finds the LinkedIn profile of the person behind a work email address by a live search, and
+returns it as the main profile (as `getProfile` with `main: true`). A best-effort match: its
+accuracy is not guaranteed.
+
+###### Parameters
+
+###### params
+
+[`BaseFetchParams`](#basefetchparams) & [`GetLinkedinProfileByEmailParams`](#getlinkedinprofilebyemailparams)
+
+###### Returns
+
+`Promise`\<[`ApiItemResponse`](#apiitemresponsetitem)\<[`Profile`](#profile-4)\>\>
+
 ##### searchProfiles()
 
 > **searchProfiles**(`params`): `Promise`\<[`ApiListResponse`](#apilistresponsetitem)\<[`ProfileShort`](#profileshort)\>\>
@@ -631,6 +649,61 @@ For more detailed information on the available methods and their parameters, che
 
 `Promise`\<[`ApiListResponse`](#apilistresponsetitem)\<\{ `name`: `string`; `url`: `string`; \}\>\>
 
+##### searchEvents()
+
+> **searchEvents**(`params`): `Promise`\<[`ApiListResponse`](#apilistresponsetitem)\<[`LinkedinEventShort`](#linkedineventshort)\>\>
+
+Searches LinkedIn events by keywords, 50 events a page (a page can hold a few more). A
+search can be paged only so far: `pagination.totalElements` may count more events than the
+pages reach, and a page past the last event comes back empty.
+
+###### Parameters
+
+###### params
+
+[`BaseFetchParams`](#basefetchparams) & [`SearchLinkedinEventsParams`](#searchlinkedineventsparams)
+
+###### Returns
+
+`Promise`\<[`ApiListResponse`](#apilistresponsetitem)\<[`LinkedinEventShort`](#linkedineventshort)\>\>
+
+##### getEvent()
+
+> **getEvent**(`params`): `Promise`\<[`ApiItemResponse`](#apiitemresponsetitem)\<[`LinkedinEvent`](#linkedinevent)\>\>
+
+Gets a LinkedIn event by its URL or ID: its description, exact start and end, place,
+organizer, speakers and the post that announces it. For an event that does not exist the
+response has status 404 and the error "Event not found".
+
+###### Parameters
+
+###### params
+
+[`BaseFetchParams`](#basefetchparams) & [`GetLinkedinEventParams`](#getlinkedineventparams)
+
+###### Returns
+
+`Promise`\<[`ApiItemResponse`](#apiitemresponsetitem)\<[`LinkedinEvent`](#linkedinevent)\>\>
+
+##### searchTypeahead()
+
+> **searchTypeahead**(`params`): `Promise`\<[`ApiListResponse`](#apilistresponsetitem)\<[`LinkedinTypeaheadSuggestion`](#linkedintypeaheadsuggestion)\>\>
+
+Gets the suggestions LinkedIn's search bar gives for a text: companies, schools, members and
+suggested searches, usually up to 8, in LinkedIn's order, with names in lower case. With
+`type`, the suggestions of companies, schools or profiles only: 100 a page and up to 20 pages;
+a page with fewer than 100 suggestions is the last.
+
+###### Parameters
+
+###### params
+
+[`BaseFetchParams`](#basefetchparams) & [`SearchLinkedinTypeaheadParams`](#searchlinkedintypeaheadparams)
+
+###### Returns
+
+`Promise`\<[`ApiListResponse`](#apilistresponsetitem)\<[`LinkedinTypeaheadSuggestion`](#linkedintypeaheadsuggestion)\>\>
+
 ##### searchServices()
 
 > **searchServices**(`params`): `Promise`\<[`ApiListResponse`](#apilistresponsetitem)\<[`ProfileServiceShort`](#profileserviceshort)\>\>
@@ -852,6 +925,30 @@ For more detailed information on the available methods and their parameters, che
 ##### main?
 
 > `optional` **main**: `boolean`
+
+***
+
+### GetLinkedinProfileByEmailParams
+
+#### Properties
+
+##### email
+
+> **email**: `string`
+
+A work email address, e.g. `john.smith@acme.com`.
+
+##### firstName?
+
+> `optional` **firstName**: `string`
+
+The person's first name, if known: replaces the first name read from the email address.
+
+##### lastName?
+
+> `optional` **lastName**: `string`
+
+The person's last name, if known: replaces the last name read from the email address.
 
 ***
 
@@ -1920,6 +2017,68 @@ Available options:
 
 ***
 
+### SearchLinkedinEventsParams
+
+#### Properties
+
+##### search
+
+> **search**: `string`
+
+Keywords to search events for.
+
+##### page?
+
+> `optional` **page**: `number`
+
+Page number; a page holds 50 events.
+
+***
+
+### GetLinkedinEventParams
+
+#### Properties
+
+##### url?
+
+> `optional` **url**: `string`
+
+URL of the event, with its ID or its vanity name, e.g.
+`https://www.linkedin.com/events/7523060148135907328/`.
+
+##### eventId?
+
+> `optional` **eventId**: `string`
+
+ID of the event, e.g. `7523060148135907328`.
+
+***
+
+### SearchLinkedinTypeaheadParams
+
+#### Properties
+
+##### search
+
+> **search**: `string`
+
+The text typed into LinkedIn's search bar, up to 100 characters.
+
+##### type?
+
+> `optional` **type**: `"company"` \| `"school"` \| `"profile"`
+
+Suggestions of one type only, 100 a page. Without it, the search bar's own suggestions: up
+to 8 of every type, suggested searches included, in one page.
+
+##### page?
+
+> `optional` **page**: `number`
+
+Page number of one type's suggestions, from 1 to 20; only 1 without `type`.
+
+***
+
 ### BaseApiResponse
 
 #### Properties
@@ -2306,6 +2465,13 @@ The member's pronouns, e.g. "he/him"; null when not set.
 
 > **about**: `string`
 
+##### multiLocaleAbout?
+
+> `optional` **multiLocaleAbout**: `object`[]
+
+The About text in the profile's primary language and in English, when the member wrote both
+and they differ; `about` is the English one.
+
 ##### linkedinUrl
 
 > **linkedinUrl**: `string`
@@ -2342,9 +2508,34 @@ The member's pronouns, e.g. "he/him"; null when not set.
 
 > **openToWork**: `boolean`
 
+##### openToWorkCard?
+
+> `optional` **openToWorkCard**: \{ `visibility`: `string` \| `null`; `locations`: `string`[]; `moreLocations`: `number`; `workplaceTypes`: `string`[]; `detailsUrl`: `string` \| `null`; `description`: `string` \| `null`; \} \| `null`
+
+The profile's "Open to work" card, when it shows one to everyone. Its job titles, other
+locations and start date are only on LinkedIn's details page.
+
+###### Type declaration
+
+\{ `visibility`: `string` \| `null`; `locations`: `string`[]; `moreLocations`: `number`; `workplaceTypes`: `string`[]; `detailsUrl`: `string` \| `null`; `description`: `string` \| `null`; \}
+
+`null`
+
 ##### hiring
 
 > **hiring**: `boolean`
+
+##### hiringCard?
+
+> `optional` **hiringCard**: \{ `jobTitle`: `string` \| `null`; `companyName`: `string` \| `null`; `location`: `string` \| `null`; `workplaceType`: `string` \| `null`; `postedAgo`: `string` \| `null`; `jobUrl`: `string` \| `null`; `jobId`: `string` \| `null`; `description`: `string` \| `null`; \} \| `null`
+
+The profile's "Hiring" card: the role the member hires for.
+
+###### Type declaration
+
+\{ `jobTitle`: `string` \| `null`; `companyName`: `string` \| `null`; `location`: `string` \| `null`; `workplaceType`: `string` \| `null`; `postedAgo`: `string` \| `null`; `jobUrl`: `string` \| `null`; `jobId`: `string` \| `null`; `description`: `string` \| `null`; \}
+
+`null`
 
 ##### location
 
@@ -2406,9 +2597,23 @@ The member's pronouns, e.g. "he/him"; null when not set.
 
 > **certifications**: `object`[]
 
+##### connectedApps?
+
+> `optional` **connectedApps**: `object`[]
+
+Apps the member connected to the profile (Duolingo, LinkedIn Recruiter, …), which LinkedIn
+shows with the licenses & certifications; they are not part of `certifications`.
+
 ##### receivedRecommendations
 
 > **receivedRecommendations**: `object`[]
+
+##### givenRecommendations?
+
+> `optional` **givenRecommendations**: `object`[]
+
+Recommendations the member wrote for others: the first entries the profile shows, up to the
+first 20 when the profile has many received recommendations.
 
 ##### skills
 
@@ -3733,6 +3938,306 @@ The member's pronouns, e.g. "he/him"; null when not set.
 ##### creativeType
 
 > **creativeType**: `string`
+
+***
+
+### LinkedinEventShort
+
+> **LinkedinEventShort**: `object`
+
+#### Type declaration
+
+##### id
+
+> **id**: `string`
+
+##### linkedinUrl
+
+> **linkedinUrl**: `string` \| `null`
+
+##### name
+
+> **name**: `string` \| `null`
+
+##### date
+
+> **date**: `string` \| `null`
+
+When the event starts, as LinkedIn displays it, e.g. "Wed, Oct 21, 6:00 PM CDT" or
+"Tomorrow, 9:00 AM UTC". The time zone shown is not necessarily the event's: `getEvent`
+returns the exact time.
+
+##### location
+
+> **location**: `string` \| `null`
+
+"Online", or the venue's name and address.
+
+##### organizer
+
+> **organizer**: `string` \| `null`
+
+Name of the organizer, a company or a member.
+
+##### attendees
+
+> **attendees**: `string` \| `null`
+
+The attendee count as LinkedIn displays it, e.g. "22 attendees".
+
+##### summary
+
+> **summary**: `string` \| `null`
+
+The event's description.
+
+##### image
+
+> **image**: `string` \| `null`
+
+URL of the event's cover image.
+
+***
+
+### LinkedinEventProfile
+
+> **LinkedinEventProfile**: `object`
+
+A member an event names: its organizer or a speaker.
+
+#### Type declaration
+
+##### id
+
+> **id**: `string` \| `null`
+
+The member's profile ID, e.g. "ACoAAA5TIz4B…"; `getProfile` takes it as `profileId`.
+
+##### linkedinUrl
+
+> **linkedinUrl**: `string` \| `null`
+
+##### firstName
+
+> **firstName**: `string` \| `null`
+
+##### lastName
+
+> **lastName**: `string` \| `null`
+
+##### headline
+
+> **headline**: `string` \| `null`
+
+##### picture
+
+> **picture**: `string` \| `null`
+
+URL of the member's photo.
+
+***
+
+### LinkedinEventTime
+
+> **LinkedinEventTime**: `object`
+
+#### Type declaration
+
+##### date
+
+> **date**: `string`
+
+ISO 8601 date-time string.
+
+##### timestamp
+
+> **timestamp**: `number`
+
+Milliseconds since the epoch.
+
+***
+
+### LinkedinEvent
+
+> **LinkedinEvent**: `object`
+
+#### Type declaration
+
+##### id
+
+> **id**: `string`
+
+##### linkedinUrl
+
+> **linkedinUrl**: `string`
+
+##### vanityName
+
+> **vanityName**: `string` \| `null`
+
+##### name
+
+> **name**: `string` \| `null`
+
+##### description
+
+> **description**: `string` \| `null`
+
+##### startsAt
+
+> **startsAt**: [`LinkedinEventTime`](#linkedineventtime) \| `null`
+
+##### endsAt
+
+> **endsAt**: [`LinkedinEventTime`](#linkedineventtime) \| `null`
+
+Null when the organizer set no end time.
+
+##### timeZone
+
+> **timeZone**: `string` \| `null`
+
+The event's time zone as LinkedIn names it, e.g. "AMERICA_CHICAGO" or "ETC_UTC".
+
+##### displayTime
+
+> **displayTime**: `string` \| `null`
+
+The event's time as LinkedIn displays it, e.g. "Oct 21, 2026, 6:00 PM - 8:00 PM CDT". The
+time zone shown is not necessarily the event's: `startsAt` and `endsAt` are exact.
+
+##### status
+
+> **status**: `"FUTURE"` \| `"ONGOING"` \| `"PAST"` \| `null`
+
+##### cancelled
+
+> **cancelled**: `boolean`
+
+##### privateEvent
+
+> **privateEvent**: `boolean`
+
+##### broadcastTool
+
+> **broadcastTool**: `"LINKEDIN_LIVE_VIDEO"` \| `"LINKEDIN_LIVE_AUDIO"` \| `"LINKEDIN_INTERACTIVE_MEETING"` \| `null`
+
+How the event is streamed on LinkedIn; null for an event held in person or elsewhere online.
+
+##### externalUrl
+
+> **externalUrl**: `string` \| `null`
+
+Link of an event held outside LinkedIn.
+
+##### address
+
+> **address**: \{ `line1`: `string` \| `null`; `line2`: `string` \| `null`; `line3`: `string` \| `null`; `line4`: `string` \| `null`; `city`: `string` \| `null`; `geographicArea`: `string` \| `null`; `postalCode`: `string` \| `null`; `country`: `string` \| `null`; \} \| `null`
+
+Where an in-person event takes place.
+
+###### Type declaration
+
+\{ `line1`: `string` \| `null`; `line2`: `string` \| `null`; `line3`: `string` \| `null`; `line4`: `string` \| `null`; `city`: `string` \| `null`; `geographicArea`: `string` \| `null`; `postalCode`: `string` \| `null`; `country`: `string` \| `null`; \}
+
+`null`
+
+##### venueDetails
+
+> **venueDetails**: `string` \| `null`
+
+The venue as the organizer describes it.
+
+##### attendees
+
+> **attendees**: `string` \| `null`
+
+The attendee count as LinkedIn displays it, e.g. "22 attendees".
+
+##### organizer
+
+> **organizer**: \{ `type`: `"company"`; `id`: `string` \| `null`; `linkedinUrl`: `string` \| `null`; `name`: `string` \| `null`; `logo`: `string` \| `null`; \} \| `object` & [`LinkedinEventProfile`](#linkedineventprofile) \| `null`
+
+###### Type declaration
+
+\{ `type`: `"company"`; `id`: `string` \| `null`; `linkedinUrl`: `string` \| `null`; `name`: `string` \| `null`; `logo`: `string` \| `null`; \}
+
+`object` & [`LinkedinEventProfile`](#linkedineventprofile)
+
+`null`
+
+##### speakers
+
+> **speakers**: [`LinkedinEventProfile`](#linkedineventprofile)[]
+
+##### image
+
+> **image**: `string` \| `null`
+
+URL of the event's cover image.
+
+##### post
+
+> **post**: \{ `urn`: `string` \| `null`; `linkedinUrl`: `string` \| `null`; `text`: `string` \| `null`; `likes`: `number` \| `null`; `comments`: `number` \| `null`; `shares`: `number` \| `null`; \} \| `null`
+
+The LinkedIn post that announces the event.
+
+***
+
+### LinkedinTypeaheadSuggestion
+
+> **LinkedinTypeaheadSuggestion**: `object`
+
+A suggestion of LinkedIn's search bar.
+
+#### Type declaration
+
+##### type
+
+> **type**: `string`
+
+`query` for a suggested search; for an entity `company`, `school` or `profile`.
+
+##### title
+
+> **title**: `string`
+
+The suggested search, or the entity's name: in lower case among the search bar's own
+suggestions, as written among those of one `type`.
+
+##### subtitle
+
+> **subtitle**: `string` \| `null`
+
+What LinkedIn shows under the title: "Company • IT Services and IT Consulting", "School • US",
+a member's headline, "in Jobs" for a suggested job search.
+
+##### id
+
+> **id**: `string` \| `null`
+
+The entity's ID: the company ID of a company or school, the profile ID of a member. `getCompany`
+takes a company's as `companyId`, `getProfile` a member's as `profileId`.
+
+##### urn
+
+> **urn**: `string` \| `null`
+
+The entity's URN: "urn:li:company:…" for a company, "urn:li:organization:…" for a school,
+"urn:li:member:…" for a member.
+
+##### linkedinUrl
+
+> **linkedinUrl**: `string` \| `null`
+
+The company or school page, or the member's profile: by profile ID when LinkedIn gives no
+public identifier, as always among the suggestions of one `type`.
+
+##### image
+
+> **image**: `string` \| `null`
+
+URL of the entity's logo or photo.
 
 ***
 
