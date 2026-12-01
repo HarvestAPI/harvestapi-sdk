@@ -217,7 +217,7 @@ accuracy is not guaranteed.
 
 ##### getCompany()
 
-> **getCompany**(`params`): `Promise`\<[`ApiItemResponse`](#apiitemresponsetitem)\<[`Company`](#company-5)\>\>
+> **getCompany**(`params`): `Promise`\<[`ApiItemResponse`](#apiitemresponsetitem)\<[`Company`](#company-6)\>\>
 
 ###### Parameters
 
@@ -227,7 +227,7 @@ accuracy is not guaranteed.
 
 ###### Returns
 
-`Promise`\<[`ApiItemResponse`](#apiitemresponsetitem)\<[`Company`](#company-5)\>\>
+`Promise`\<[`ApiItemResponse`](#apiitemresponsetitem)\<[`Company`](#company-6)\>\>
 
 ##### searchCompanies()
 
@@ -284,6 +284,28 @@ accuracy is not guaranteed.
 ###### Returns
 
 `Promise`\<[`ApiListResponse`](#apilistresponsetitem)\<[`JobShort`](#jobshort)\>\>
+
+##### searchJobsV2()
+
+> **searchJobsV2**(`params`): `Promise`\<[`ApiListResponse`](#apilistresponsetitem)\<[`JobShortV2`](#jobshortv2)\>\>
+
+Searches jobs on LinkedIn's semantic job search, the search LinkedIn now runs (it matches
+keywords by meaning) and the one whose filters it applies: workplace type, employment type,
+experience level, date posted, company, Easy Apply, under 10 applicants. 25 jobs a page, as
+the results list shows them (the posting time as text, e.g. "3 weeks ago", no company page:
+`getJob` has both). A location is required. LinkedIn gives no count: `pagination.totalPages`
+is 0, `pagination.hasNextPage` says whether there are more, and a page with fewer than 25
+jobs is the last.
+
+###### Parameters
+
+###### params
+
+[`BaseFetchParams`](#basefetchparams) & [`SearchLinkedinJobsV2Params`](#searchlinkedinjobsv2params)
+
+###### Returns
+
+`Promise`\<[`ApiListResponse`](#apilistresponsetitem)\<[`JobShortV2`](#jobshortv2)\>\>
 
 ##### searchPosts()
 
@@ -448,6 +470,23 @@ accuracy is not guaranteed.
 ###### \_\_namedParameters
 
 [`ScrapeLinkedinJobsParams`](#scrapelinkedinjobsparams)
+
+###### Returns
+
+`Promise`\<`undefined` \| \{ `pages`: `number`; `pagesSuccess`: `number`; `items`: `number`; `itemsSuccess`: `number`; `itemsFailed`: `number`; `itemsSkipped`: `number`; `itemsDuplicate`: `number`; `requests`: `number`; `requestsStartTime`: `Date`; \}\>
+
+##### scrapeJobsV2()
+
+> **scrapeJobsV2**(`__namedParameters`): `Promise`\<`undefined` \| \{ `pages`: `number`; `pagesSuccess`: `number`; `items`: `number`; `itemsSuccess`: `number`; `itemsFailed`: `number`; `itemsSkipped`: `number`; `itemsDuplicate`: `number`; `requests`: `number`; `requestsStartTime`: `Date`; \}\>
+
+Scrapes the jobs of `searchJobsV2` with their details (`getJob`). The search gives no count,
+so pages are scraped until one comes back empty.
+
+###### Parameters
+
+###### \_\_namedParameters
+
+[`ScrapeLinkedinJobsV2Params`](#scrapelinkedinjobsv2params)
 
 ###### Returns
 
@@ -1631,7 +1670,7 @@ Available options:
 
 ##### experienceLevel?
 
-> `optional` **experienceLevel**: [`ExperienceLevel`](#experiencelevel-1) \| [`ExperienceLevel`](#experiencelevel-1)[]
+> `optional` **experienceLevel**: [`ExperienceLevel`](#experiencelevel-2) \| [`ExperienceLevel`](#experiencelevel-2)[]
 
 ##### under10Applicants?
 
@@ -1656,6 +1695,82 @@ Available options:
 ##### functionId?
 
 > `optional` **functionId**: `string` \| `string`[]
+
+***
+
+### SearchLinkedinJobsV2Params
+
+Search of LinkedIn's semantic job search (`searchJobsV2`). It has no industry, job function
+or salary filter and no sorting: those parameters, and values its filters do not offer, are
+answered with status 400.
+
+#### Properties
+
+##### search
+
+> **search**: `string`
+
+Keywords, up to 500 characters. LinkedIn matches them by meaning: results include related
+job titles, and quoted phrases are not matched exactly.
+
+##### location?
+
+> `optional` **location**: `string`
+
+Location as text, e.g. "United States" or "Berlin". A location (this or `geoId`) is required:
+the search does not search worldwide.
+
+##### geoId?
+
+> `optional` **geoId**: `string`
+
+Location as a LinkedIn Geo ID (the API's /linkedin/geo-id-search finds it); overrides `location`.
+
+##### company?
+
+> `optional` **company**: `string` \| `string`[]
+
+Company page URLs, company IDs or company names (a name is matched to a company).
+
+##### companyId?
+
+> `optional` **companyId**: `string` \| `string`[]
+
+##### companyUniversalName?
+
+> `optional` **companyUniversalName**: `string` \| `string`[]
+
+##### workplaceType?
+
+> `optional` **workplaceType**: [`LinkedinWorkplaceType`](#linkedinworkplacetype) \| [`LinkedinWorkplaceType`](#linkedinworkplacetype)[]
+
+##### employmentType?
+
+> `optional` **employmentType**: [`LinkedinJobTypeV2`](#linkedinjobtypev2) \| [`LinkedinJobTypeV2`](#linkedinjobtypev2)[]
+
+##### experienceLevel?
+
+> `optional` **experienceLevel**: [`ExperienceLevelV2`](#experiencelevelv2) \| [`ExperienceLevelV2`](#experiencelevelv2)[]
+
+##### postedLimit?
+
+> `optional` **postedLimit**: `"24h"` \| `"week"` \| `"month"`
+
+##### under10Applicants?
+
+> `optional` **under10Applicants**: `boolean`
+
+##### easyApply?
+
+> `optional` **easyApply**: `true`
+
+Easy Apply jobs only; there is no filter for jobs without Easy Apply.
+
+##### page?
+
+> `optional` **page**: `number`
+
+Page number from 1 to 40, 25 jobs a page. A page with fewer than 25 jobs is the last.
 
 ***
 
@@ -2423,6 +2538,22 @@ false
 
 ***
 
+### LinkedinJobTypeV2
+
+> **LinkedinJobTypeV2**: `"full-time"` \| `"part-time"` \| `"contract"` \| `"internship"` \| `"volunteer"`
+
+Employment types of LinkedIn's semantic job search (`searchJobsV2`).
+
+***
+
+### ExperienceLevelV2
+
+> **ExperienceLevelV2**: `"entry"` \| `"senior"` \| `"manager"` \| `"director"` \| `"executive"`
+
+Experience levels of LinkedIn's semantic job search (`searchJobsV2`).
+
+***
+
 ### ScrapePostedLimitOptions
 
 > **ScrapePostedLimitOptions**: `"1h"` \| `"24h"` \| `"week"` \| `"month"` \| `"3months"` \| `"6months"` \| `"year"`
@@ -3129,7 +3260,7 @@ first 20 when the profile has many received recommendations.
 
 ##### company
 
-> **company**: [`Company`](#company-5)
+> **company**: [`Company`](#company-6)
 
 ##### salary
 
@@ -3198,6 +3329,91 @@ first 20 when the profile has many received recommendations.
 ##### easyApply?
 
 > `optional` **easyApply**: `boolean`
+
+***
+
+### JobShortV2
+
+> **JobShortV2**: `object`
+
+A job of LinkedIn's semantic job search (`searchJobsV2`), as its results list shows it.
+
+#### Type declaration
+
+##### id
+
+> **id**: `string`
+
+##### url
+
+> **url**: `string`
+
+##### title
+
+> **title**: `string` \| `null`
+
+##### company
+
+> **company**: \{ `name`: `string`; `logo`: `string` \| `null`; \} \| `null`
+
+The company's name and logo URL; its page is in the job's details (`getJob`).
+
+##### location
+
+> **location**: `object`
+
+###### location.linkedinText
+
+> **linkedinText**: `string` \| `null`
+
+The location as LinkedIn shows it, e.g. "Boston, MA (Remote)".
+
+##### workplaceType
+
+> **workplaceType**: `"remote"` \| `"hybrid"` \| `"on_site"` \| `null`
+
+From the label after the location; null without one.
+
+##### postedAgo
+
+> **postedAgo**: `string` \| `null`
+
+When the job was posted, as LinkedIn shows it, e.g. "5 hours ago" or "3 weeks ago". The
+exact time is in the job's details (`getJob`).
+
+##### salary
+
+> **salary**: `string` \| `null`
+
+The pay range LinkedIn shows, e.g. "$125K/yr - $222K/yr".
+
+##### benefits
+
+> **benefits**: `string` \| `null`
+
+The benefits LinkedIn shows, e.g. "Medical, Vision, Dental, 401(k)".
+
+##### easyApply
+
+> **easyApply**: `boolean`
+
+##### earlyApplicant
+
+> **earlyApplicant**: `boolean`
+
+LinkedIn's "Be an early applicant".
+
+##### verified
+
+> **verified**: `boolean`
+
+LinkedIn marks the job as verified.
+
+##### insights
+
+> **insights**: `string`[]
+
+LinkedIn's other notes on the job, e.g. "Actively reviewing applicants".
 
 ***
 
@@ -3653,9 +3869,21 @@ first 20 when the profile has many received recommendations.
 
 ***
 
+### ScrapeLinkedinJobsV2Params
+
+> **ScrapeLinkedinJobsV2Params**: `object` & [`ListingScraperConfig`](#listingscraperconfigtitemshot-titemdetails)\<[`JobShortV2`](#jobshortv2), [`Job`](#job)\>
+
+#### Type declaration
+
+##### query
+
+> **query**: [`SearchLinkedinJobsV2Params`](#searchlinkedinjobsv2params)
+
+***
+
 ### ScrapeLinkedinCompaniesParams
 
-> **ScrapeLinkedinCompaniesParams**: `object` & [`ListingScraperConfig`](#listingscraperconfigtitemshot-titemdetails)\<[`CompanyShort`](#companyshort), [`Company`](#company-5)\>
+> **ScrapeLinkedinCompaniesParams**: `object` & [`ListingScraperConfig`](#listingscraperconfigtitemshot-titemdetails)\<[`CompanyShort`](#companyshort), [`Company`](#company-6)\>
 
 #### Type declaration
 
@@ -4290,6 +4518,13 @@ URL of the entity's logo or photo.
 ##### totalResultCount?
 
 > `optional` **totalResultCount**: `number`
+
+##### hasNextPage?
+
+> `optional` **hasNextPage**: `boolean`
+
+Whether there are more results after this page, for searches LinkedIn gives no count for
+(their `totalPages` and `totalElements` are 0), such as `searchJobsV2`.
 
 ***
 

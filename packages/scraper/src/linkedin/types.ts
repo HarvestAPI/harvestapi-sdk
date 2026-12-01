@@ -418,6 +418,44 @@ export interface SearchLinkedinJobsParams {
   functionId?: string | string[];
 }
 
+/** Employment types of LinkedIn's semantic job search (`searchJobsV2`). */
+export type LinkedinJobTypeV2 = 'full-time' | 'part-time' | 'contract' | 'internship' | 'volunteer';
+/** Experience levels of LinkedIn's semantic job search (`searchJobsV2`). */
+export type ExperienceLevelV2 = 'entry' | 'senior' | 'manager' | 'director' | 'executive';
+
+/**
+ * Search of LinkedIn's semantic job search (`searchJobsV2`). It has no industry, job function
+ * or salary filter and no sorting: those parameters, and values its filters do not offer, are
+ * answered with status 400.
+ */
+export interface SearchLinkedinJobsV2Params {
+  /**
+   * Keywords, up to 500 characters. LinkedIn matches them by meaning: results include related
+   * job titles, and quoted phrases are not matched exactly.
+   */
+  search: string;
+  /**
+   * Location as text, e.g. "United States" or "Berlin". A location (this or `geoId`) is required:
+   * the search does not search worldwide.
+   */
+  location?: string;
+  /** Location as a LinkedIn Geo ID (the API's /linkedin/geo-id-search finds it); overrides `location`. */
+  geoId?: string;
+  /** Company page URLs, company IDs or company names (a name is matched to a company). */
+  company?: string | string[];
+  companyId?: string | string[];
+  companyUniversalName?: string | string[];
+  workplaceType?: LinkedinWorkplaceType | LinkedinWorkplaceType[];
+  employmentType?: LinkedinJobTypeV2 | LinkedinJobTypeV2[];
+  experienceLevel?: ExperienceLevelV2 | ExperienceLevelV2[];
+  postedLimit?: '24h' | 'week' | 'month';
+  under10Applicants?: boolean;
+  /** Easy Apply jobs only; there is no filter for jobs without Easy Apply. */
+  easyApply?: true;
+  /** Page number from 1 to 40, 25 jobs a page. A page with fewer than 25 jobs is the last. */
+  page?: number;
+}
+
 export type ScrapePostedLimitOptions =
   | '1h'
   | '24h'
@@ -976,6 +1014,37 @@ export type JobShort = {
   easyApply?: boolean;
 };
 
+/** A job of LinkedIn's semantic job search (`searchJobsV2`), as its results list shows it. */
+export type JobShortV2 = {
+  id: string;
+  url: string;
+  title: string | null;
+  /** The company's name and logo URL; its page is in the job's details (`getJob`). */
+  company: { name: string; logo: string | null } | null;
+  location: {
+    /** The location as LinkedIn shows it, e.g. "Boston, MA (Remote)". */
+    linkedinText: string | null;
+  };
+  /** From the label after the location; null without one. */
+  workplaceType: 'remote' | 'hybrid' | 'on_site' | null;
+  /**
+   * When the job was posted, as LinkedIn shows it, e.g. "5 hours ago" or "3 weeks ago". The
+   * exact time is in the job's details (`getJob`).
+   */
+  postedAgo: string | null;
+  /** The pay range LinkedIn shows, e.g. "$125K/yr - $222K/yr". */
+  salary: string | null;
+  /** The benefits LinkedIn shows, e.g. "Medical, Vision, Dental, 401(k)". */
+  benefits: string | null;
+  easyApply: boolean;
+  /** LinkedIn's "Be an early applicant". */
+  earlyApplicant: boolean;
+  /** LinkedIn marks the job as verified. */
+  verified: boolean;
+  /** LinkedIn's other notes on the job, e.g. "Actively reviewing applicants". */
+  insights: string[];
+};
+
 export type PostShort = {
   id: string;
   linkedinUrl: string;
@@ -1125,6 +1194,10 @@ export type PostComment = {
 export type ScrapeLinkedinJobsParams = {
   query: SearchLinkedinJobsParams;
 } & ListingScraperConfig<JobShort, Job>;
+
+export type ScrapeLinkedinJobsV2Params = {
+  query: SearchLinkedinJobsV2Params;
+} & ListingScraperConfig<JobShortV2, Job>;
 
 export type ScrapeLinkedinCompaniesParams = {
   query: SearchLinkedinCompaniesParams;

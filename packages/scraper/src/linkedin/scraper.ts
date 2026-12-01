@@ -27,6 +27,7 @@ import {
   GetProfilePostsParams,
   Job,
   JobShort,
+  JobShortV2,
   LinkedInAd,
   LinkedinAdShort,
   LinkedinEvent,
@@ -41,6 +42,7 @@ import {
   ProfileShort,
   ScrapeLinkedinCompaniesParams,
   ScrapeLinkedinJobsParams,
+  ScrapeLinkedinJobsV2Params,
   ScrapeLinkedinPostCommentRepliesParams,
   ScrapeLinkedinPostCommentsParams,
   ScrapeLinkedinPostReactionsParams,
@@ -54,6 +56,7 @@ import {
   SearchLinkedinCompaniesParams,
   SearchLinkedinEventsParams,
   SearchLinkedinJobsParams,
+  SearchLinkedinJobsV2Params,
   SearchLinkedinPostsParams,
   SearchLinkedinTypeaheadParams,
   SearchLinkedInProfilesParams,
@@ -149,6 +152,21 @@ export class LinkedinScraper {
     return results;
   }
 
+  /**
+   * Searches jobs on LinkedIn's semantic job search, the search LinkedIn now runs (it matches
+   * keywords by meaning) and the one whose filters it applies: workplace type, employment type,
+   * experience level, date posted, company, Easy Apply, under 10 applicants. 25 jobs a page, as
+   * the results list shows them (the posting time as text, e.g. "3 weeks ago", no company page:
+   * `getJob` has both). A location is required. LinkedIn gives no count: `pagination.totalPages`
+   * is 0, `pagination.hasNextPage` says whether there are more, and a page with fewer than 25
+   * jobs is the last.
+   */
+  async searchJobsV2(
+    params: BaseFetchParams & SearchLinkedinJobsV2Params,
+  ): Promise<ApiListResponse<JobShortV2>> {
+    return this.scraper.fetchApi({ path: 'linkedin/job-search-v2', params });
+  }
+
   async searchPosts(
     params: BaseFetchParams & SearchLinkedinPostsParams,
   ): Promise<ApiListResponse<PostShort>> {
@@ -218,6 +236,23 @@ export class LinkedinScraper {
   async scrapeJobs({ query, ...options }: ScrapeLinkedinJobsParams) {
     return new ListingScraper<JobShort, Job>({
       fetchList: (listParams) => this.searchJobs({ ...query, ...listParams }),
+      fetchItem: async ({ item, ...rest }) =>
+        item?.id ? this.getJob({ jobId: item.id, ...rest }) : { skipResult: true },
+      scrapeDetails: true,
+      entityName: 'jobs',
+      sessionId: crypto.randomUUID(),
+      ...options,
+      maxPageNumber: 40,
+    }).scrapeStart();
+  }
+
+  /**
+   * Scrapes the jobs of `searchJobsV2` with their details (`getJob`). The search gives no count,
+   * so pages are scraped until one comes back empty.
+   */
+  async scrapeJobsV2({ query, ...options }: ScrapeLinkedinJobsV2Params) {
+    return new ListingScraper<JobShortV2, Job>({
+      fetchList: (listParams) => this.searchJobsV2({ ...query, ...listParams }),
       fetchItem: async ({ item, ...rest }) =>
         item?.id ? this.getJob({ jobId: item.id, ...rest }) : { skipResult: true },
       scrapeDetails: true,

@@ -27,6 +27,11 @@ export type ApiPagination = {
   pageSize: number;
   paginationToken?: string | null;
   totalResultCount?: number;
+  /**
+   * Whether there are more results after this page, for searches LinkedIn gives no count for
+   * (their `totalPages` and `totalElements` are 0), such as `searchJobsV2`.
+   */
+  hasNextPage?: boolean;
 };
 
 export type ApiListResponse<TItem> = BaseApiResponse & {
