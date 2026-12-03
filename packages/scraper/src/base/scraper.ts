@@ -11,6 +11,16 @@ type FetchApiArgs = {
   maxRetries?: number;
 };
 
+const DEFAULT_REQUEST_TIMEOUT_MS = 5 * 60 * 1000;
+
+export function getRequestTimeoutMs(requestTimeoutMs: number | undefined): number {
+  return requestTimeoutMs && requestTimeoutMs > 0 ? requestTimeoutMs : DEFAULT_REQUEST_TIMEOUT_MS;
+}
+
+/** The rejection of a fetch, or of reading its body, cut by `AbortSignal.timeout`. */
+const isTimeout = (error: any) =>
+  error?.name === 'TimeoutError' || error?.cause?.name === 'TimeoutError';
+
 export class BaseScraper {
   private apiBaseUrl = 'https://api.harvest-api.com';
   logger: Required<ScraperOptions>['logger'] = console;
@@ -67,22 +77,32 @@ export class BaseScraper {
     }
 
     const apiUrl = `${this.apiBaseUrl}${path}`;
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      'X-API-KEY': this.options.apiKey,
+      ...this.options.addHeaders,
+      ...addHeaders,
+    };
+    const timeoutMs = getRequestTimeoutMs(this.options.requestTimeoutMs);
+    const timedOut = () => {
+      const error = `Request timed out after ${Math.round(timeoutMs / 1000)} seconds`;
+      this.logger.error(`${error}:`, path);
+      return { error, status: 504 };
+    };
+
     try {
       const response = await fetch(apiUrl, {
         method: args.method || 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-API-KEY': this.options.apiKey,
-          ...this.options.addHeaders,
-          ...addHeaders,
-        },
+        headers,
         body: args.body ? JSON.stringify(args.body) : undefined,
+        signal: AbortSignal.timeout(timeoutMs),
       });
 
       let data;
       try {
         data = await response.json();
       } catch (jsonError: any) {
+        if (isTimeout(jsonError)) return timedOut();
         this.logger.error('Error parsing response:', jsonError);
         return {
           error: jsonError,
@@ -102,6 +122,7 @@ export class BaseScraper {
 
       return data;
     } catch (error: any) {
+      if (isTimeout(error)) return timedOut();
       this.logger.error('Error fetching API:', error.message || error, error, path);
 
       return { error };

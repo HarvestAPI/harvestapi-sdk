@@ -84,6 +84,12 @@ export type ScraperOptions = {
   apiKey: string;
   baseUrl?: string;
   addHeaders?: Record<string, string>;
+  /**
+   * How long a request may take, in milliseconds, before it fails with status 504 and the error
+   * `Request timed out after N seconds`. The default is 5 minutes: the API answers every request
+   * within that time.
+   */
+  requestTimeoutMs?: number;
   logger?: {
     log: (...args: any[]) => void;
     error: (...args: any[]) => void;
